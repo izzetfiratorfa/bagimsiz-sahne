@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0b0a">
+<title>Bağımsız Sahne</title>
+<meta name="claude:search" content="Bağımsız Sahne, sağa ya da sola kaydırarak karar verilen bir kart oyunu. 1991'den bugüne İstanbul'da küçük bir bağımsız müzik grubunu kasa, grup, sahne ve duruş dengesini koruyarak ayakta tutmaya çalışırsın. Siyah zemin, kâğıt kartlar ve kırmızı vurgularla fanzin havasında; Reigns benzeri bir karar oyunu ve bir saygı duruşu. Sonunda paylaşılabilir bir kart görseli çıkar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Zilla+Slab:ital,wght@0,400;0,600;1,400&display=swap&subset=latin-ext" rel="stylesheet">
+<style>
+:root{--bg:#0d0b0a;--ink:#f1ebdf;--dim:#9c9187;--mute:#4a413b;--paper:#efe8da;--pink:#161210;--red:#d7261e;--red2:#ff4a3d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Zilla Slab",Georgia,serif;color-scheme:dark;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+a{color:var(--red2)}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left))}
+.screen.on{display:flex}
+.wrap{width:100%;max-width:480px;display:flex;flex-direction:column;flex:1}
+h1,h2,.anton{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.05;margin:0}
+.btn{min-height:48px;border-radius:6px;border:2px solid var(--ink);background:transparent;padding:10px 18px;cursor:pointer;font-weight:600}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff}
+.btn:focus-visible,.choice:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--red2);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>.btn{flex:1 1 140px}
+.small{font-size:14px;color:var(--dim)}
+
+/* Başlangıç */
+#start .wrap{justify-content:center;gap:18px;padding:24px 0}
+.poster{position:relative;border:3px solid var(--ink);padding:22px 20px 20px;background:var(--pink);overflow:hidden}
+.poster h1{font-size:clamp(52px,17vw,84px);color:var(--red);text-transform:uppercase}
+.poster h1 span{display:block;color:var(--ink)}
+.poster p{margin:12px 0 0;max-width:34ch}
+.poster svg{position:absolute;right:-24px;bottom:-30px;width:170px;opacity:.9}
+label.f{display:flex;flex-direction:column;gap:6px;font-weight:600}
+label.f input,textarea{background:#1c1714;border:2px solid var(--mute);border-radius:6px;padding:12px;font-size:17px;width:100%}
+.foot{font-size:14px;color:var(--dim);text-align:center;margin-top:8px}
+
+/* Oyun */
+#game .wrap{gap:8px;padding:10px 0 12px;max-height:100%}
+.gauges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:4px 0 6px;border-bottom:2px solid var(--mute)}
+.g{display:flex;flex-direction:column;align-items:center;gap:2px;position:relative}
+.g svg{width:44px;height:44px}
+.g .base{fill:var(--mute)}
+.g .fill{fill:var(--ink);transition:fill .3s}
+.g.lo .fill,.g.hi .fill{fill:var(--red2)}
+.g.up svg{animation:pop .5s}
+.g.down svg{animation:pop .5s}
+.g.up .fill{fill:#fff}
+.g.down .fill{fill:var(--red)}
+.g small{font-size:13px;color:var(--dim)}
+.dot{height:12px;display:flex;align-items:center}
+.dot i{display:block;border-radius:50%;background:var(--ink);width:0;height:0;transition:all .15s}
+.dot i.s{width:7px;height:7px}.dot i.b{width:12px;height:12px}
+@keyframes pop{40%{transform:scale(1.18)}}
+.text{min-height:6.2em;display:flex;align-items:flex-end;font-size:clamp(17px,4.6vw,20px);line-height:1.4;padding:4px 2px}
+.text b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;color:var(--red2);font-size:20px;margin-bottom:2px}
+.stage{position:relative;flex:1;min-height:250px;display:flex;align-items:center;justify-content:center}
+.under{position:absolute;width:min(74vw,300px);aspect-ratio:1;background:#2a2320;border-radius:10px;transform:translateY(8px) scale(.96)}
+.card{position:relative;width:min(74vw,300px);aspect-ratio:1;background:var(--paper);color:var(--pink);border-radius:10px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;box-shadow:0 10px 30px #0008;display:flex;align-items:center;justify-content:center;overflow:hidden;will-change:transform}
+.card.h{background:#1d1917;color:var(--paper);outline:2px solid var(--paper);outline-offset:-10px}
+.card svg{width:62%;height:62%}
+.card .ink{stroke:currentColor;fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.card .fillr{fill:var(--red);stroke:currentColor;stroke-width:4;stroke-linejoin:round}
+.card .solid{fill:currentColor}
+.lab{position:absolute;top:0;left:0;right:0;padding:14px 16px;background:var(--pink);color:var(--paper);font-weight:600;font-size:18px;line-height:1.25;opacity:0;transition:opacity .12s;text-align:left}
+.lab.r{text-align:right}
+.card.h .lab{background:var(--red)}
+.card.fly{transition:transform .32s ease-in,opacity .32s}
+.card.back{transition:transform .25s cubic-bezier(.3,1.5,.6,1)}
+.card.enter{animation:enter .35s ease-out}
+@keyframes enter{from{transform:translateY(10px) scale(.95);opacity:.2}}
+.hint{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:14px;color:var(--dim);pointer-events:none}
+.who{text-align:center;line-height:1.2}
+.who .anton{font-size:22px}
+.who small{display:block;color:var(--dim);font-size:14px}
+.choices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.choice{min-height:52px;border-radius:6px;border:2px solid var(--mute);background:transparent;padding:8px 10px;cursor:pointer;font-size:15px;line-height:1.25;display:flex;align-items:center;gap:6px}
+.choice.l{justify-content:flex-start;text-align:left}
+.choice.r{justify-content:flex-end;text-align:right}
+.choice:hover{border-color:var(--ink)}
+.bottom{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:2px solid var(--mute);padding-top:6px}
+.bottom .anton{font-size:26px}
+.bottom .bn{color:var(--dim);font-size:15px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prog{height:4px;background:var(--mute);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--red);width:0;transition:width .3s}
+.menu{background:none;border:0;color:var(--dim);font-size:14px;cursor:pointer;min-height:44px;padding:0 4px;text-decoration:underline}
+
+/* Son */
+#end .wrap{gap:14px;padding:24px 0}
+#end h2{font-size:clamp(40px,12vw,60px);color:var(--red2)}
+.kicker{font-family:Anton,Impact,sans-serif;color:var(--dim);font-size:18px}
+#end img{width:100%;border:2px solid var(--mute);border-radius:6px}
+textarea{resize:none;min-height:84px}
+
+/* Defter ve sonlar */
+#defter .wrap,#sonlar .wrap{gap:12px;padding:22px 0}
+#defter h2,#sonlar h2{font-size:40px}
+.entry{border-left:4px solid var(--red);padding:6px 0 6px 14px}
+.entry h3{margin:0;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:22px}
+.entry p{margin:4px 0}
+.entry.lock{border-color:var(--mute);color:var(--dim)}
+.ends{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.end{border:2px solid var(--mute);border-radius:6px;padding:10px;min-height:96px}
+.end.got{border-color:var(--ink)}
+.end .anton{font-size:20px}
+.end p{margin:4px 0 0;font-size:14px;color:var(--dim)}
+.note{background:#1c1714;border-radius:6px;padding:12px 14px;font-size:15px;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (min-height:760px){.text{min-height:7em}}
+</style>
+</head>
+<body>
+
+<section class="screen on" id="start"><div class="wrap">
+  <div class="poster">
+    <h1>Bağımsız<span>Sahne</span></h1>
+    <p>1991'den bugüne, İstanbul'da küçük bir grubu ayakta tutmaya çalış. Kira, organizatörler, telif, dayanışma. Kartı sağa ya da sola kaydır.</p>
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="#efe8da"/><circle cx="50" cy="50" r="30" fill="none" stroke="#161210" stroke-width="1.5"/><circle cx="50" cy="50" r="22" fill="none" stroke="#161210" stroke-width="1.5"/><circle cx="50" cy="50" r="13" fill="#d7261e"/><circle cx="50" cy="50" r="3" fill="#161210"/></svg>
+  </div>
+  <p style="margin:0">Peyk'e ve İrfan Alış'ın anısına.</p>
+  <label class="f">Grubunun adı
+    <input id="bandName" maxlength="28" autocomplete="off" placeholder="Islak Amfi">
+  </label>
+  <div class="row">
+    <button class="btn main" id="btnStart">Prova başlasın</button>
+    <button class="btn" id="btnResume" hidden>Kaldığın yerden</button>
+  </div>
+  <div class="row">
+    <button class="btn" id="btnDefter">Hatıra defteri</button>
+    <button class="btn" id="btnSonlar">Sonlar</button>
+  </div>
+  <p class="small" id="bestLine"></p>
+  <p class="foot">Ücretsiz, reklamsız. Norajans26A · <a href="https://www.instagram.com/nora.cafekitap/" target="_blank" rel="noopener">Nora Kitap Evi</a></p>
+</div></section>
+
+<section class="screen" id="game"><div class="wrap">
+  <div class="gauges" id="gauges"></div>
+  <div class="text" id="cardText" aria-live="polite"></div>
+  <div class="stage" id="stage">
+    <div class="under"></div>
+    <div class="card" id="card" tabindex="-1"><div class="lab" id="lab"></div><div id="art"></div></div>
+    <div class="hint" id="hint">← kaydır →</div>
+  </div>
+  <div class="who" id="who"></div>
+  <div class="choices">
+    <button class="choice l" id="chL"></button>
+    <button class="choice r" id="chR"></button>
+  </div>
+  <div class="prog"><i id="prog"></i></div>
+  <div class="bottom">
+    <div class="anton" id="when"></div>
+    <div class="bn" id="bn"></div>
+    <button class="menu" id="btnQuit">Menü</button>
+  </div>
+</div></section>
+
+<section class="screen" id="end"><div class="wrap">
+  <div class="kicker" id="endKicker"></div>
+  <h2 id="endTitle"></h2>
+  <p id="endText" style="margin:0"></p>
+  <div class="note" id="endMemo"></div>
+  <label class="f" for="reflect">Senin hayatında inatla ayakta tuttuğun küçük, bağımsız bir şey var mı?</label>
+  <textarea id="reflect" maxlength="90" placeholder="Bir cümle yeter. Paylaşım kartına yazılır."></textarea>
+  <button class="btn main" id="btnShare">Paylaşım kartımı çıkar</button>
+  <div id="shareOut" hidden>
+    <img id="shareImg" alt="Paylaşım kartı">
+    <p class="small">Görsele basılı tutup kaydedebilir ya da paylaşabilirsin.</p>
+    <button class="btn" id="btnCopy">Metni kopyala</button>
+  </div>
+  <div class="row">
+    <button class="btn main" id="btnAgain">Yeni grup</button>
+    <button class="btn" id="btnEndDefter">Hatıra defteri</button>
+  </div>
+  <p class="foot"><a href="https://open.spotify.com/artist/6gPaETmwMTVwGdrd5eIiog" target="_blank" rel="noopener">Peyk'i Spotify'da dinle</a> · Norajans26A · <a href="https://www.instagram.com/nora.cafekitap/" target="_blank" rel="noopener">Nora Kitap Evi</a></p>
+</div></section>
+
+<section class="screen" id="defter"><div class="wrap">
+  <h2>Hatıra defteri</h2>
+  <p class="small" style="margin:0">Oyunda karşılaştığın gerçek bilgiler burada birikir. Hepsi kaynaklı; şarkı sözü, ses kaydı ya da İrfan Alış'ın ağzından uydurulmuş bir söz yoktur.</p>
+  <div id="entries"></div>
+  <p><a href="https://open.spotify.com/artist/6gPaETmwMTVwGdrd5eIiog" target="_blank" rel="noopener">Peyk'i Spotify'da dinle</a></p>
+  <p class="small">Kaynaklar: Medyascope, Bianet, CNN Türk, Euronews, Sözcü (Kasım 2024); soL söyleşileri (2020 ve sonrası); BirGün (2021, 2022); Gazete Birlik; Spotify katalog bilgisi.</p>
+  <button class="btn" data-back>Geri</button>
+</div></section>
+
+<section class="screen" id="sonlar"><div class="wrap">
+  <h2>Sonlar</h2>
+  <p class="small" id="sonlarCount" style="margin:0"></p>
+  <div class="ends" id="ends"></div>
+  <button class="btn" data-back>Geri</button>
+</div></section>
+
+<script>
+// Bağımsız Sahne — kart verisi
+// Göstergeler: k = kasa, g = grup, s = sahne (dinleyici), d = duruş (bağımsızlık)
+// era: '90' | '00' | '10' | '20' | 'a' (her dönem) | [başlangıç yılı, bitiş yılı]
+
+const WHO = {
+  ev:     { n: 'Hüsnü Bey', r: 'prova odasının sahibi', i: 'anahtar' },
+  bar:    { n: 'Nevzat Abi', r: 'bar sahibi', i: 'sise' },
+  cem:    { n: 'Cem', r: 'davul', i: 'davul' },
+  elif:   { n: 'Elif', r: 'bas', i: 'gitar' },
+  tolga:  { n: 'Tolga', r: 'gitar', i: 'gitar' },
+  sinan:  { n: 'Sinan', r: 'kendini menajer sanan arkadaş', i: 'telefon' },
+  plak:   { n: 'Plak şirketi', r: 'Unkapanı', i: 'plak' },
+  org:    { n: 'Organizatör', r: 'her şey ayarlanır', i: 'bilet' },
+  marka:  { n: 'Bir marka', r: 'sponsorluk birimi', i: 'sise' },
+  anne:   { n: 'Annen', r: 'ev', i: 'cay' },
+  komsu:  { n: 'Alt kattaki teyze', r: 'komşu', i: 'supurge' },
+  radyo:  { n: 'Radyocu', r: 'gece kuşağı', i: 'radyo' },
+  basin:  { n: 'Gazeteci', r: 'kültür sanat sayfası', i: 'kalem' },
+  dinle:  { n: 'Bir dinleyici', r: 'mektup', i: 'zarf' },
+  beled:  { n: 'Belediye', r: 'kültür müdürlüğü', i: 'bina' },
+  birlik: { n: 'Meslek birliği', r: 'telif dağıtım', i: 'zarf' },
+  ekran:  { n: 'Dijital platform', r: 'algoritma', i: 'ekran' },
+  dost:   { n: 'Başka bir grup', r: 'komşu prova odası', i: 'megafon' },
+  studyo: { n: 'Stüdyo', r: 'kayıt', i: 'mikrofon' },
+  sokak:  { n: 'Sokak', r: 'şehir', i: 'megafon' },
+  yol:    { n: 'Yol', r: 'turne', i: 'minibus' },
+  hatira: { n: 'Hatıra', r: 'Peyk', i: 'kaset' },
+  veda:   { n: 'Hatıra', r: 'İrfan Alış için', i: 'mum' }
+};
+
+const CARDS = [
+  // ---------- 90'lar ----------
+  { id: 'bodrum', w: 'ev', e: '90', x: 'Kadıköy\'de bir bodrum. "Rutubet benden hediye, kira peşin. Ayda on beş milyon."',
+    l: ['Pazarlık et', { k: 6, g: -6 }], r: ['Peşin öde', { k: -14, g: 10 }] },
+  { id: 'bedavasahne', w: 'bar', e: '90', x: '"Cumartesi sahne sizin. Kapıdan para yok, bira bedava, size de para yok."',
+    l: ['Para yoksa biz de yokuz', { s: -6, d: 4, k: 2 }], r: ['Çıkıyoruz', { s: 12, k: -4, g: 3 }] },
+  { id: 'arabesk', w: 'plak', e: '90', x: '"Bir arabesk yorum koyun albüme, gerisini ben satarım. Bir tane, kimse fark etmez."',
+    l: ['Bizim şarkılarımız var', { d: 10, k: -6 }], r: ['Bir tane koyalım', { k: 15, d: -14, s: 5 }] },
+  { id: 'fanzin', w: 'basin', e: '90', x: 'Fotokopiyle basılan bir fanzin röportaj istiyor. Tirajı 200, okuru 2000.',
+    l: ['Vaktimiz yok', { s: -5, g: 2 }], r: ['Gelsinler', { s: 7, d: 3, g: -2 }] },
+  { id: 'teyze', w: 'komsu', e: '90', x: 'Tavan süpürge sapıyla dövülüyor. Cem davulu bıraktı, herkes tavana bakıyor.',
+    l: ['Prova saatini değiştir', { g: -7, s: -2 }], r: ['Duvarlara yumurta kolisi', { k: -8, g: 5 }] },
+  { id: 'asker', w: 'cem', e: '90', x: '"Askerlik çağrısı geldi. On sekiz ay. Beni bekler misiniz?"',
+    l: ['Geçici bir davulcu bulalım', { g: -12, s: 4 }], r: ['Bekleriz', { g: 10, s: -10 }, { set: 'cembekledi', next: 'cemdondu', after: 6 }] },
+  { id: 'bankasinavi', w: 'anne', e: '90', x: '"Bankada sınav varmış. Bir gir bak bari, gitarı da akşamları çalarsın."',
+    l: ['Girerim', { k: 10, g: -8, d: -3 }], r: ['Girmem', { d: 7, k: -5 }] },
+  { id: 'gecekusagi', w: 'radyo', e: '90', x: '"Şarkınızı gece yarısı çalarım. Yalnız şu dört dakikalık gitar solosu... biraz kısaltsanız?"',
+    l: ['Solo kalır', { d: 8, s: -6 }], r: ['Kısaltırız', { s: 10, d: -6, g: -2 }] },
+  { id: 'pedal', w: 'tolga', e: 'a', x: 'Tolga yeni bir efekt pedalı almış. Kasadan. Sormadan.',
+    l: ['Konuşmamız lazım', { g: -8, k: 3 }], r: ['Ses güzelmiş ama', { k: -10, g: 5, s: 3 }] },
+  { id: 'ongrup', w: 'org', e: '90', x: '"Festivalde ön grup olursunuz. Saat 15.00, güneş tepede, çimenlerde kimse yok."',
+    l: ['O saatte çalmayız', { s: -6, d: 4 }], r: ['Çimenlere çalarız', { s: 8, g: -4, k: 2 }] },
+  { id: 'soz', w: 'elif', e: 'a', x: '"Bu sefer sözleri ben de yazmak istiyorum. Defterim dolu."',
+    l: ['Sözler tek elden çıkar', { g: -10, d: 3 }], r: ['Yaz bakalım', { g: 10, s: -3 }] },
+  { id: 'korsan', w: 'dinle', e: '90', x: 'Kasetiniz elden ele kopyalanıyor. Tek bir tane satmadınız ama Kadıköy ezbere biliyor.',
+    l: ['Korsan bize zarar', { k: 5, s: -7 }], r: ['Çoğaltsınlar', { s: 10, k: -5, d: 3 }] },
+  { id: 'gecekayit', w: 'studyo', e: '90', x: '"Gece üçten sonra yarı fiyat. Sabah yedide sokağı süpürgeciler çalar, ona göre."',
+    l: ['Gündüz kaydedelim', { k: -12, g: 4 }], r: ['Gece üç', { k: -4, g: -6, s: 2 }] },
+  { id: 'biraserisi', w: 'marka', e: '90', x: '"Konser serisi yapıyoruz. Afişte sizin adınız küçük, logomuz büyük. Herkes mutlu."',
+    l: ['Herkes değil', { d: 8, k: -5 }], r: ['Afiş afiştir', { k: 12, d: -8, s: 5 }] },
+  { id: 'deprem99', w: 'sokak', e: [1999, 1999], once: 1, x: 'Ağustos 1999. Deprem. Herkes bir şeyler topluyor, kimse müzik dinlemiyor.',
+    l: ['Yardım konseri', { k: -8, s: 5, d: 8, g: 4 }], r: ['Enstrümanı bırak, çadır kur', { g: 8, d: 6, s: -5 }] },
+  { id: 'kasetkapak', w: 'plak', e: '90', x: '"Kapağa kendi fotoğrafınızı koyun, çizim satmaz. Bir de biraz gülümseyin."',
+    l: ['Çizim kalır', { d: 6, s: -4 }], r: ['Gülümseriz', { s: 7, d: -5, g: -2 }] },
+
+  // ---------- 2000'ler ----------
+  { id: 'kriz2001', w: 'bar', e: [2001, 2002], once: 1, x: 'Şubat 2001. Dolar bir gecede uçtu. "Kusura bakmayın çocuklar, ücretler yarıya."',
+    l: ['Bırakıyoruz', { s: -10, d: 5 }], r: ['Yarısına da çalarız', { k: -8, s: 5, g: 2 }] },
+  { id: 'mp3', w: 'plak', e: '00', x: '"Albümünüz internette MP3 olarak dolaşıyor! Avukat tutuyoruz, masrafı sizin payınızdan."',
+    l: ['Tutun', { k: 6, s: -8, d: -4 }], r: ['Dolaşsın', { s: 10, k: -7, d: 4 }] },
+  { id: 'myspace', w: 'tolga', e: '00', x: '"MySpace sayfamıza Almanya\'dan bir kulüp yazdı. Yol parası bizden, sahne onlardan."',
+    l: ['Masraflı iş', { k: 3, s: -4, g: -2 }], r: ['Gidelim', { k: -14, s: 10, g: 6 }] },
+  { id: 'yarisma', w: 'org', e: '00', x: '"Bir yetenek yarışmasının rock kategorisine çağırıyorlar. Jüride bir pop yıldızı var."',
+    l: ['Gitmeyiz', { d: 8, s: -4 }], r: ['Görünürlük lazım', { s: 15, d: -12, g: -3 }] },
+  { id: 'jenerik', w: 'sinan', e: '00', x: '"Bir dizi şarkımızı jenerikte istiyor. İyi para. Dizi biraz... aile dizisi."',
+    l: ['Vermeyiz', { d: 6, k: -4 }], r: ['Veririz', { k: 14, s: 8, d: -10 }] },
+  { id: 'otel', w: 'bar', e: [2004, 2014], x: '"Bina otel olacakmış. On beş yıl. Son gece sizin."',
+    l: ['Sessiz bir veda', { g: 5, s: -3, d: 2 }], r: ['Son geceyi yakalım', { s: 8, k: -5, g: 3 }] },
+  { id: 'berlin', w: 'elif', e: '00', x: '"Berlin\'de bir iş teklifi aldım. Gitmeden önce sizinle konuşmak istedim."',
+    l: ['Git, yerine birini buluruz', { g: -12, s: 3 }], r: ['Git ama uzaktan kaydet', { g: 6, k: -6, s: -4 }] },
+  { id: 'odeme', w: 'org', e: 'a', x: '"Üç konserin parası bu hafta kesin yatıyor. Kesin. Bu hafta olmazsa öbür hafta."',
+    l: ['Bekleriz', { k: -10, g: -3 }], r: ['Herkese anlatırız', { k: 4, s: -5, d: 7 }] },
+  { id: 'odapaylas', w: 'dost', e: 'a', x: 'Yeni kurulmuş bir grup prova odanızı paylaşmak istiyor. Saatler daralır ama kira da bölünür.',
+    l: ['Bize yer lazım', { g: 4, k: -6 }], r: ['Bölüşelim', { k: 10, g: -5, d: 4 }] },
+  { id: 'yuzboyasi', w: 'basin', e: '00', x: '"Yeraltının yeni sesi diye kapak yapacağız. Fotoğrafçı yüz boyası getirdi, olur mu?"',
+    l: ['Boyasız ya da hiç', { d: 6, s: -3 }], r: ['Boyayalım', { s: 10, d: -6, g: 2 }] },
+  { id: 'dovizkira', w: 'ev', e: '00', x: '"Kirayı dövize bağladım. Kusura bakmayın, herkes öyle yapıyor."',
+    l: ['Taşınalım', { g: -8, k: 6, s: -2 }], r: ['Öderiz', { k: -14, g: 2 }] },
+  { id: 'anneonde', w: 'anne', e: 'a', x: 'Annen konsere gelmiş. En önde. Kulaklarını peçeteyle tıkamış, gülümsüyor.',
+    l: ['Sahneden selam ver', { g: 5, s: 3, d: -2 }], r: ['Görmezden gel', { g: -4, d: 2 }] },
+  { id: 'reklamcingil', w: 'marka', e: '00', x: '"Şarkınızın nakaratını bir deterjan reklamına uyarlamak istiyoruz. Sadece nakarat."',
+    l: ['Deterjan yok', { d: 9, k: -5 }], r: ['Temiz para', { k: 15, d: -14, s: 4 }] },
+  { id: 'kemanci', w: 'dost', e: 'a', x: 'Kapıda kemanıyla biri bekliyor. "Sizinle çalmak istiyorum, para da istemem."',
+    l: ['Kadro tamam', { g: 3, s: -4 }], r: ['Gel, otur', { g: 6, s: 5, k: -5 }] },
+
+  // ---------- 2010'lar ----------
+  { id: 'ucdakika', w: 'ekran', e: '10', x: '"Sizi listeye koyarız. Yeter ki şarkılar üç dakikayı geçmesin, ilk yedi saniyede nakarat gelsin."',
+    l: ['Şarkı ne kadar sürerse', { d: 8, s: -6 }], r: ['Kısaltırız', { s: 12, d: -8, g: -2 }] },
+  { id: 'telif37', w: 'birlik', e: '10', x: '"Bu dönemki telif payınız: 37 lira 40 kuruş. Saygılarımızla."',
+    l: ['Çerçeveletip asalım', { g: 5, d: 2, k: -2 }], r: ['Diğer müzisyenlerle itiraz', { d: 8, k: -3, s: 3, g: -3 }] },
+  { id: 'gezi', w: 'sokak', e: [2013, 2013], once: 1, x: 'Haziran 2013. Herkes parkta. Birisi sizden bir şarkı istiyor.',
+    l: ['Evde kal, haberleri izle', { d: -6, g: 2, k: 2 }], r: ['Gitarı al, parka', { d: 12, s: 6, k: -6, g: 4 }, { set: 'park', next: 'iptal', after: 4 }] },
+  { id: 'salonkirasi', w: 'beled', e: [2010, 2025], x: '"Ücretsiz halk konseri yapın, çok güzel olur. Salon kirasını da size keselim."',
+    l: ['Sokakta çalarız', { d: 8, s: 5, g: -6, k: 1 }], r: ['Kirayı öderiz', { k: -12, s: 8 }] },
+  { id: 'kulaklik', w: 'marka', e: [2010, 2025], x: '"Bir yaşam tarzı videosu çekelim. Siz, bir kahve, bir kulaklık. Müzik arkada çok hafif."',
+    l: ['Biz yaşam tarzı değiliz', { d: 7, k: -4 }], r: ['Bir kahveden ne olur', { k: 12, d: -9 }] },
+  { id: 'fonlama', w: 'tolga', e: [2011, 2025], x: 'Albüm için kitle fonlaması. Hedefin yarısı ilk gün doldu, sonra hiç kıpırdamadı.',
+    l: ['Cebimizden tamamlarız', { k: -12, g: 4, d: 4 }], r: ['Hedefi düşürelim', { s: -5, k: 5 }] },
+  { id: 'cocuk', w: 'cem', e: [2008, 2025], x: '"Bebek geldi. Hafta sonları provaya gelemem artık, gece de uyumuyor zaten."',
+    l: ['Prova hafta içine', { g: 8, s: -5 }], r: ['Yedek davulcu', { g: -10, s: 4, k: -2 }] },
+  { id: 'algoritma', w: 'tolga', e: [2010, 2025], x: '"Her gün paylaşım yapmamız lazım. Yoksa algoritma bizi unutur."',
+    l: ['Müzik yapalım, yeter', { d: 5, s: -7 }], r: ['Her gün paylaş', { s: 9, g: -6 }] },
+  { id: 'biletfiyat', w: 'org', e: [2008, 2025], x: '"Bilet fiyatını iki katına çıkarıyoruz. Pazar böyle, kimse bir şey demez."',
+    l: ['Herkes gelebilmeli', { d: 8, s: 5, k: -10 }], r: ['Pazar böyle', { k: 12, s: -6, d: -4 }] },
+  { id: 'gocmen', w: 'radyo', e: '10', x: '"Yeni şarkı güzel. Göçmenleri anlatıyor, biliyorum. Ama şu an havası değil, anlıyor musun?"',
+    l: ['Tam da havası', { d: 10, s: -8 }], r: ['Sonraki tekli olsun', { s: 5, d: -6 }] },
+  { id: 'ruhsat', w: 'bar', e: [2012, 2025], x: 'Mekânın içki ruhsatı iptal edildi. Kapanmadan önce son bir konser, giriş serbest.',
+    l: ['Moralimiz yok', { g: -3, s: -4, k: 2 }], r: ['Son konser bizden', { s: 7, g: 4, k: -6 }] },
+  { id: 'vize', w: 'yol', e: [2010, 2025], x: 'Avrupa\'da bir festival davet etti. Vize randevusu altı ay sonraya.',
+    l: ['Vazgeçelim', { s: -5, g: -3, k: 3 }], r: ['Aracı firmaya para ver', { k: -12, s: 8, g: 4 }] },
+  { id: 'yanproje', w: 'tolga', e: [2008, 2025], x: 'Tolga bir yan proje kurdu. Orada daha çok dinleniyor.',
+    l: ['Kıskanma, destekle', { g: 6, s: -3 }], r: ['Bir seçim yapsın', { g: -10, s: 4, d: 2 }] },
+  { id: 'lisecover', w: 'dinle', e: [2008, 2025], x: 'Bir lise grubu şarkınızı çalıp internete koymuş. Yanlış akorlarla, çok güzel.',
+    l: ['Telif uyarısı gönder', { k: 3, s: -8, d: -6 }], r: ['Paylaş, etiketle', { s: 7, g: 3, k: -1 }] },
+
+  // ---------- 2020'ler ----------
+  { id: 'salgin', w: 'ev', e: [2020, 2020], once: 1, x: 'Mart 2020. Bütün konserler iptal. Kasada üç aylık kira var, sonrası belli değil.',
+    l: ['Odayı bırak', { k: 10, g: -10 }], r: ['Odayı tut, evden çalışırız', { k: -14, g: 6 }] },
+  { id: 'dayanisma', w: 'dost', e: [2020, 2021], once: 1, x: 'Sosyal medyada bir çağrı: işsiz kalan müzisyenler için dayanışma albümü. Şarkınızı bağışlar mısınız?',
+    l: ['Şimdi değil', { k: 4, d: -8, g: -3 }], r: ['Yayınlanmamış en iyisini', { d: 12, s: 6, k: -4, g: 4 }, { set: 'bagisladi' }] },
+  { id: 'canliyayin', w: 'ekran', e: [2020, 2022], x: 'Canlı yayın konseri: 40 izleyici, 3 bağış, 1 yorum: "ses gitti."',
+    l: ['Bir daha yapmayız', { s: -5, g: 2 }], r: ['Her hafta yapalım', { s: 6, g: -5, k: 2 }] },
+  { id: 'milyon', w: 'ekran', e: '20', x: '"Tebrikler! Bir milyon dinlenmeye ulaştınız. Bu dönemki kazancınız: 940 lira."',
+    l: ['Kendi sitemizden satalım', { k: -4, d: 8, s: -3 }], r: ['Herkes görsün, paylaş', { d: 6, s: 5, g: -3 }] },
+  { id: 'yapayses', w: 'marka', e: '20', x: '"Sesinizi yapay zekâya öğretelim. Siz yatın, biz şarkı üretelim, hak sizin olsun."',
+    l: ['Asla', { d: 10, k: -5 }], r: ['Bir deneyelim', { k: 15, d: -15, g: -5 }] },
+  { id: 'deprem23', w: 'sokak', e: [2023, 2023], once: 1, x: 'Şubat 2023. Deprem. Sahneler dayanışma konserine dönüyor.',
+    l: ['Tüm geliri bağışla', { k: -12, d: 10, s: 6 }], r: ['Tıra bin, yola çık', { g: 8, k: -6, d: 8, s: -5 }] },
+  { id: 'gencgrup', w: 'dost', e: '20', x: '"Sizin kayıt yaptığınız stüdyoda kaydetmek istiyoruz ama paramız yok."',
+    l: ['Herkes yolunu bulur', { k: 3, d: -6 }], r: ['Bizim saatleri verelim', { d: 8, g: 3, k: -8 }] },
+  { id: 'plakbaski', w: 'dinle', e: '20', x: 'Bir plak meraklısı ilk albümünüzü vinil basmak istiyor. Yirmi yıl sonra.',
+    l: ['Kimse almaz', { k: 2, s: -3, g: -2 }], r: ['Basalım', { k: -10, s: 8, g: 6 }] },
+  { id: 'ucsatkira', w: 'ev', e: '20', x: '"Kira bu yıl üç katına çıktı. Ben de market fiyatlarına bakıyorum, sizi anlarım."',
+    l: ['Şehir dışına taşınalım', { g: -8, k: 8, s: -4 }], r: ['Hep birlikte bir iş daha', { k: -14, g: 4 }] },
+
+  // ---------- Her dönem ----------
+  { id: 'tempo', w: 'cem', e: 'a', x: 'Cem ve Tolga provanın ortasında kavga etti. Konu: tempo. Her zaman tempo.',
+    l: ['Ara verelim', { g: 6, s: -4 }], r: ['Çalmaya devam', { g: -8, s: 5 }] },
+  { id: 'mektup', w: 'dinle', e: 'a', x: '"Şarkınız sayesinde çok kötü bir kışı atlattım. Bilin istedim."',
+    l: ['Uzun bir cevap yaz', { g: 6, d: 3, s: -2 }], r: ['Sahnede sesli oku', { s: 6, g: 3, d: -2 }] },
+  { id: 'jam', w: 'dost', e: 'a', x: 'Gece yarısı bir jam. Kimse kimseyi tanımıyor, herkes çalıyor.',
+    l: ['Yarın prova var, eve', { g: 3, s: -4 }], r: ['Sabaha kadar', { g: -5, s: 7, d: 2 }] },
+  { id: 'calinti', w: 'elif', e: 'a', x: '"Minibüsten basımı çalmışlar. Sigorta mı? Güldürme beni."',
+    l: ['Yenisini alalım', { k: -12, g: 4 }], r: ['Ödünç bas bulurum', { s: -6, g: -2, d: 2 }] },
+  { id: 'menajer', w: 'sinan', e: 'a', x: '"Bundan sonra menajeriniz benim. Yüzde yirmi. Telefonlara ben bakarım."',
+    l: ['Kendimiz yaparız', { k: 5, g: -6, s: -3 }], r: ['Tamam Sinan', { k: -6, s: 10, d: -4 }] },
+  { id: 'kavga', w: 'dinle', e: 'a', x: 'Konserde ön sırada biri kavga çıkardı. Herkes sahneye bakıyor.',
+    l: ['Müziği durdur, konuş', { d: 6, s: -3 }], r: ['Çalmaya devam', { s: 3, d: -4, g: -2 }] },
+  { id: 'dize', w: 'org', e: 'a', x: '"Festival yönetimi rica ediyor: şu dizeyi söylemeseniz?"',
+    l: ['O şarkıyı hiç çalmayız', { d: -6, s: 5, k: 4 }], r: ['Söyleriz', { d: 12, s: -8, k: -4 }] },
+  { id: 'gecesarki', w: 'elif', e: 'a', x: 'Gece ikide yeni bir şarkı geldi. Ses kaydı, arkada çay demliği fokurduyor.',
+    l: ['Sabah bakarız', { g: -5, k: 2 }], r: ['Hemen provaya', { g: 8, k: -3, s: 2 }] },
+  { id: 'kapak', w: 'basin', e: 'a', x: 'Ünlü bir ressam albüm kapağını bedava yapmak istiyor. Adı sizinkinden büyük yazılacak.',
+    l: ['Kapağı kendimiz yaparız', { d: 5, s: -4 }], r: ['Olsun', { s: 7, d: -5 }] },
+  { id: 'bolu', w: 'yol', e: 'a', x: 'Turne minibüsü Bolu Dağı\'nda bozuldu. Konsere dört saat var.',
+    l: ['Otostop', { g: 6, s: -5, d: 2 }], r: ['Tamirci çağır', { k: -10, g: -2, s: 3 }] },
+  { id: 'odul', w: 'org', e: 'a', x: '"Yılın alternatif grubu adaylığı. Tören kıyafeti zorunlu."',
+    l: ['Gitmeyiz', { d: 7, s: -4 }], r: ['Tişörtle gideriz', { s: 8, d: 2, k: -4, g: -2 }] },
+  { id: 'patron', w: 'sinan', e: 'a', x: '"Bir iş insanı hayranınız albümü finanse etmek istiyor. Tek şartı yokmuş."',
+    l: ['Şartsız para olmaz', { d: 5, k: -4 }], r: ['Kabul', { k: 15, d: -6, g: -3 }, { next: 'patron2', after: 3 }] },
+  { id: 'subaskini', w: 'ev', e: 'a', x: 'Bodrumu su bastı. Amfiler ıslak, kablolar ıslak, moral ıslak.',
+    l: ['Kurutup devam', { k: -6, g: 3, s: -3 }], r: ['Başka oda tutalım', { k: -12, g: 6 }] },
+  { id: 'koyfest', w: 'yol', e: 'a', x: 'Bir köy festivali: sahne traktör römorku, seyirci 300 kişi, yemek bedava.',
+    l: ['Yol çok uzun', { k: 2, s: -3, g: -2 }], r: ['Gidiyoruz', { s: 6, g: 6, k: -6 }] },
+  { id: 'onikikisi', w: 'bar', e: 'a', x: 'Bu akşam salonda on iki kişi var. Dördü sizin arkadaşınız.',
+    l: ['İptal edelim', { s: -6, k: 3, g: -2 }], r: ['On iki kişiye en iyisi', { s: 5, g: 5, k: -4 }] },
+  { id: 'produktor', w: 'studyo', e: 'a', x: '"Sound\'unuzu modernleştirelim. Gitarı biraz azaltalım, biraz daha çok... başka bir şey."',
+    l: ['Gitar kalır', { d: 7, g: 3, s: -5 }], r: ['Deneyelim', { s: 10, d: -7, g: -5 }] },
+  { id: 'haklar', w: 'plak', e: 'a', x: 'Eski plak şirketi, şarkılarınızın bütün haklarının kendisinde olduğunu söylüyor.',
+    l: ['Yeni şarkı yaz, eskiyi bırak', { g: 3, s: -6, d: -3 }], r: ['Mahkemeye', { k: -12, d: 8 }] },
+  { id: 'sapka', w: 'bar', e: 'a', x: 'Konser bitti. Kapıda şapka dolaştırmak lazım ama kimse dolaştırmak istemiyor.',
+    l: ['Utanırız', { k: -3, d: 2 }], r: ['Sen dolaştır', { k: 8, s: -2, g: -1 }] },
+  { id: 'ders', w: 'elif', e: 'a', x: 'Elif çocuklara bas dersi vermeye başladı. Provalara yorgun geliyor.',
+    l: ['Dersleri azaltsın', { k: -6, g: 4 }], r: ['Kasaya katkı', { k: 8, g: -5 }] },
+  { id: 'tekel', w: 'org', e: 'a', x: '"Bir yıl sadece bizim mekânlarda çalarsanız para garanti. Sözleşme hazır."',
+    l: ['Her yerde çalarız', { d: 7, k: -5 }], r: ['İmzalayalım', { k: 14, d: -8, s: 3, g: -2 }] },
+  { id: 'grev', w: 'sokak', e: 'a', x: 'Bir fabrikada grev var. İşçiler fabrika önünde çalmanızı istiyor.',
+    l: ['Siyasete bulaşmayalım', { d: -8, k: 3, s: 2 }], r: ['Çalarız', { d: 10, s: 4, k: -4, g: -2 }] },
+  { id: 'borc', w: 'bar', e: 'a', x: '"Bu ay zor geçti. Sizin paranızı gelecek ay versem?"',
+    l: ['Bizim de kiramız var', { k: 5, s: -5 }], r: ['Sorun değil abi', { k: -8, g: 2, d: 4 }] },
+  { id: 'elestiri', w: 'basin', e: 'a', x: 'Bir eleştirmen yeni albüme "kendini tekrar ediyor" yazmış.',
+    l: ['Bildiğimizi çalarız', { g: 4, s: -5, d: 3 }], r: ['Haklı olabilir, değişelim', { g: -6, s: 5 }] },
+  { id: 'yorgun', w: 'cem', e: 'a', x: '"Herkesin bir işi var, herkes yorgun. Prova haftada bire düştü."',
+    l: ['Bir ay ara verelim', { g: 8, s: -8 }], r: ['Tek prova kaçmaz', { g: -8, s: 5 }] },
+  { id: 'sessistem', w: 'tolga', e: 'a', x: '"Her konserde ses sistemi kiralıyoruz. Taksitle kendimizinkini alsak?"',
+    l: ['Kiralamaya devam', { k: -5, s: 2 }], r: ['Taksitle alalım', { k: -12, s: 6, g: 3 }] },
+  { id: 'dugun', w: 'sinan', e: 'a', x: '"Bir düğün var. Çok iyi para. Sadece bir saat, sadece bilinen şarkılar."',
+    l: ['Düğün grubu değiliz', { d: 7, k: -4 }], r: ['Bir saatten ne olur', { k: 12, d: -7, g: -3 }] },
+  { id: 'ogrenci', w: 'dinle', e: 'a', x: 'Bir üniversite kulübü bahar şenliği için sizi istiyor. Bütçeleri: bir kasa simit.',
+    l: ['Simitle kira ödenmiyor', { k: 2, s: -5 }], r: ['Simit güzeldir', { s: 8, d: 3, k: -4 }] },
+  { id: 'hastane', w: 'dost', e: 'a', x: 'Başka bir grubun davulcusu hastanede. Arkadaşları bir destek gecesi düzenliyor.',
+    l: ['Kendi derdimiz yeter', { k: 3, d: -7, g: -2 }], r: ['Sahnedeyiz', { d: 8, g: 4, k: -4, s: 3 }] },
+
+  // ---------- Devam kartları (yalnız önceki bir seçimden sonra gelir) ----------
+  { id: 'cemdondu', w: 'cem', e: 'a', only: 1, x: 'Cem döndü. Saçları kısa, elleri nasırlı. Davulu unutmamış.',
+    l: ['Hoş geldin', { g: 10, s: 3 }], r: ['İlk prova bu akşam', { g: 8, s: 5, k: -2 }] },
+  { id: 'iptal', w: 'beled', e: 'a', only: 1, x: 'Bir festival konseriniz "güvenlik gerekçesiyle" son anda iptal edildi.',
+    l: ['Sessizce kabul et', { d: -6, s: -3 }], r: ['Açıklama yap', { d: 8, s: -6, k: -3 }] },
+  { id: 'patron2', w: 'sinan', e: 'a', only: 1, x: '"İş insanı hayranınız aradı. Bir şartı varmış, şimdi hatırlamış: şirket yemeğinde çalacaksınız."',
+    l: ['Parayı geri verelim', { k: -14, d: 10, g: 3 }], r: ['Bir yemekten ne olur', { k: 4, d: -12, g: -4 }] }
+];
+
+// Hatıra kartları: yalnız doğrulanmış bilgiler (kaynaklar KAYNAKLAR.md'de). İrfan Alış'ın ağzından söz yok.
+const HATIRA = [
+  { id: 'h1991', at: 1991, w: 'hatira', title: '1991, İstanbul',
+    x: 'Senin grubun bu yıl yola çıkıyor. Aynı yıl İstanbul\'da İrfan Alış ve Serdal Ersoy da Peyk\'i kuruyor.',
+    note: 'Peyk 1991\'de vokalist ve söz yazarı İrfan Alış ile gitarist Serdal Ersoy tarafından kuruldu.', src: 'Medyascope, Bianet, Gazete Birlik' },
+  { id: 'h1995', at: 1995, w: 'hatira', title: 'Kadro tamam',
+    x: '1995. Peyk\'in ilk kadrosu tamamlanıyor: vokal, gitar, bateri, keman, bas. Bir grubun gerçekten grup olduğu an.',
+    note: 'Orijinal kadro 1995\'te tamamlandı: İrfan Alış, Serdal Ersoy, Ertan Çalışkan, Özgür Ulusoy, Barış Tokgöz.', src: 'Gazete Birlik' },
+  { id: 'hbakirkoy', at: 1997, w: 'hatira', title: 'Bir daire',
+    x: 'Peyk\'in hikâyesi Bakırköy\'de bir dairede başlamıştı. Bağımsız müziğin çoğu gibi: bir oda, birkaç insan, bir inat.',
+    note: 'BirGün\'ün 2021 tarihli yazısı grubun müzik hikâyesinin Bakırköy\'de bir evde başladığını anlatır.', src: 'BirGün, 21 Mart 2021' },
+  { id: 'hkoleler', at: 2011, w: 'hatira', title: 'Radyoda çalmayan şarkı',
+    x: 'İrfan Alış toplumsal meselelere şarkı yazdı. "Köleler ve Kilitler" göçmenleri anlatıyordu. Kendi anlatımıyla radyolar çalmadı, listelere girmedi.',
+    note: 'Alış, şarkının mülteci meselesi daha gündemde değilken yazıldığını ve radyoda çalınmadığını söylemişti.', src: 'soL söyleşisi' },
+  { id: 'hgezi', at: 2013.5, w: 'hatira', title: 'Haziran',
+    x: 'İrfan Alış, Gezi direnişini destekleyen müzisyenlerdendi.',
+    note: 'Bianet, Alış\'ın Gezi direnişine güçlü destek verdiğini yazdı.', src: 'Bianet, 5 Kasım 2024' },
+  { id: 'htelif', at: 2017, w: 'hatira', title: 'Kuruşların hesabı',
+    x: 'İrfan Alış yıllarca müzisyenlerin telif haklarını savundu. Meslek birliğinden gelen düşük ödemeleri açıkça eleştirdi.',
+    note: 'Alış 2020\'de MESAM\'ın çok düşük ödeme yaptığını söyleyerek bağımsız bir dağıtım ağı hayal ettiğini anlatmıştı.', src: 'soL, 23 Ağustos 2020' },
+  { id: 'holta', at: 2020.5, w: 'hatira', title: 'Olta Dayanışma',
+    x: '2020 yazı. İrfan Alış\'ın bir çağrısıyla Olta Dayanışma albümleri başladı. Salgında işi duran müzisyenler şarkılarını bağışladı.',
+    note: 'Hayal; stüdyoların boş saatlerini ucuza kullanan, kooperatif benzeri, denetlenebilir bir yapıydı. Projenin 11 albüm çıkardığı aktarılıyor.', src: 'soL, CNN Türk' },
+  { id: 'hsolo', at: 2021.5, w: 'hatira', title: 'Otuz yıl sonra',
+    x: 'Müziğe başlamasından yaklaşık otuz yıl sonra İrfan Alış ilk solo şarkısını yayımladı: "Kaybolmam Lazım".',
+    note: 'Medyascope ve Bianet ilk solo şarkıyı ve arkasından başkalarının geleceğini aktarır.', src: 'Medyascope, Bianet' },
+  { id: 'hplak', at: 2022.5, w: 'hatira', title: 'Çeyrek asır, bir plak',
+    x: 'Bir köşe yazısı, çeyrek asırlık Peyk\'in basılı bir plağı bile olmamasını en büyük eksik olarak anıyordu. Bağımsız olmanın bir bedeli de bu.',
+    note: 'Murat Beşer, BirGün, 22 Eylül 2022.', src: 'BirGün' },
+  { id: 'hhamiyet', at: 2023.5, w: 'hatira', title: 'Hamiyet',
+    x: 'Hamiyet: 1980 darbesinden sonra hayatı altüst olan bir kadının hikâyesi. Şarkıları İrfan Alış ve Peyk\'ten bir müzikal.',
+    note: 'Şarkıları Spotify\'da "Kahır (Hamiyet Müzikali Şarkıları)" adıyla yayımlandı.', src: 'Medyascope, Bianet, Spotify' },
+  { id: 'hveda', at: 2024.5, w: 'veda', title: '5 Kasım 2024',
+    x: 'İrfan Alış 53 yaşında hayatını kaybetti. Peyk haberi bir sabah, tek cümleyle duyurdu. Bu akşam sahneye çıkmadan önce herkes biraz sessiz.',
+    l: 'Bir dakika sus', r: 'Onun için çal',
+    note: 'İrfan Alış 5 Kasım 2024 sabahı, 53 yaşında hayatını kaybetti.', src: 'Medyascope, Euronews, Sözcü' }
+];
+
+const ENDINGS = {
+  k0:  { t: 'Kilit değişti', x: 'Kira birikti. Bir sabah prova odasının kilidi değişmişti. Amfiler bir arkadaşın bodrumunda, toz altında bekliyor.' },
+  k100:{ t: 'Satıldınız', x: 'Para geldi, yatırımcı geldi, yeni bir menajer geldi. Bir yıl sonra kadroda sizden yalnız grubun adı kalmıştı.' },
+  g0:  { t: 'Dağıldınız', x: 'Son prova sessiz geçti. Kimse kimseye kızgın değildi, sadece kimse bir sonraki provayı sormadı.' },
+  g100:{ t: 'Sonsuz prova', x: 'Birbirinizi o kadar sevdiniz ki dünyaya ihtiyacınız kalmadı. On yıl boyunca sadece bodrumda, sadece birbirinize çaldınız.' },
+  s0:  { t: 'Boş salon', x: 'Bir akşam kapıyı açtınız ve kimse gelmedi. Sonraki akşam da. Bar sahibi ışıkları erkenden kapattı.' },
+  s100:{ t: 'Sahne sizi yuttu', x: 'Televizyon, yarışma jürisi, sabah programları. Herkes sizi tanıyor; sadece siz kendinizi tanımıyorsunuz.' },
+  d0:  { t: 'Reklam müziği', x: 'En sevdiğiniz şarkı şimdi bir bankanın reklamında çalıyor. Her duyduğunuzda kanal değiştiriyorsunuz.' },
+  d100:{ t: 'Tek başına doğru', x: 'Her teklifi reddettiniz, her uzlaşmaya hayır dediniz. Haklıydınız da. Ama sahnede bir tek siz kaldınız.' },
+  win: { t: 'Hâlâ buradayız', x: 'Otuz beş yıl. Kimse zengin olmadı, kimse ünlü olmadı. Bir oda, birkaç amfi ve aynı insanlar. Bu akşam da prova var.' }
+};
+
+const STATS = [
+  { k: 'k', n: 'Kasa' },
+  { k: 'g', n: 'Grup' },
+  { k: 's', n: 'Sahne' },
+  { k: 'd', n: 'Duruş' }
+];
+
+if (typeof module !== 'undefined') module.exports = { WHO, CARDS, HATIRA, ENDINGS, STATS };
+
+// Bağımsız Sahne — oyun mantığı (arayüzden bağımsız, testte de kullanılır)
+const TURNS = 70; // Kış 1991'den Yaz 2025'e, yarım yıl bir kart
+// Zamanın kendi etkisi: insanlar gündüz çalışır (kasa biraz dolar), dinleyici unutur, duruş aşınır.
+const DRIFT = { k: 1, g: 0, s: -1, d: -1 };
+// Yıllar geçtikçe kararlar ağırlaşır: 1991'de 1 kat, 2025'te yaklaşık 2,1 kat.
+function scaleOf(t) { return 1 + t / 60; }
+
+function yearOf(t) { return 1991 + t / 2; }
+function seasonOf(t) { return t % 2 ? 'Yaz' : 'Kış'; }
+
+function eraOk(e, y) {
+  if (e === 'a') return true;
+  if (Array.isArray(e)) return y >= e[0] && y < e[1] + 1;
+  const start = { '90': 1991, '00': 2000, '10': 2010, '20': 2020 }[e];
+  return y >= start && y < start + 10;
+}
+
+function newRun(name) {
+  return { name: name, t: 0, v: { k: 50, g: 50, s: 50, d: 50 }, used: [], flags: [], seenH: [], queue: [], card: null, over: null };
+}
+
+function byId(id) { return CARDS.find(c => c.id === id); }
+
+function pickCard(st, rnd) {
+  const y = yearOf(st.t);
+  const h = HATIRA.find(h => h.at <= y && st.seenH.indexOf(h.id) < 0);
+  const sw = rnd() < 0.5;
+  if (h) return { kind: 'h', id: h.id, sw: false };
+  const qi = st.queue.findIndex(q => q.due <= st.t);
+  if (qi >= 0) { const q = st.queue.splice(qi, 1)[0]; return { kind: 'c', id: q.id, sw: sw }; }
+  let pool = CARDS.filter(c => !c.only && st.used.indexOf(c.id) < 0 && eraOk(c.e, y) &&
+    (!c.req || st.flags.indexOf(c.req) >= 0));
+  if (!pool.length) {
+    const recent = st.used.slice(-20);
+    pool = CARDS.filter(c => !c.only && !c.once && c.e === 'a' && recent.indexOf(c.id) < 0);
+  }
+  const wt = c => Array.isArray(c.e) && c.e[1] - c.e[0] < 2 ? 12 : c.e === 'a' ? 1 : 3;
+  let sum = 0; pool.forEach(c => sum += wt(c));
+  let r = rnd() * sum;
+  for (const c of pool) { r -= wt(c); if (r <= 0) return { kind: 'c', id: c.id, sw: sw }; }
+  return { kind: 'c', id: pool[pool.length - 1].id, sw: sw };
+}
+
+// Seçilen tarafın etkisi: { fx: {k,g,s,d}, opt: {set,next,after} }
+function sideOf(card, side) {
+  if (card.kind === 'h') {
+    const h = HATIRA.find(x => x.id === card.id);
+    const veda = h.w === 'veda';
+    return { label: side === 'l' ? (h.l || 'Sessizce geç') : (h.r || 'Deftere yaz'),
+      fx: side === 'l' ? { d: veda ? 4 : 3 } : { g: veda ? 4 : 3 }, opt: {} };
+  }
+  const c = byId(card.id);
+  const s = c[card.sw ? (side === 'l' ? 'r' : 'l') : side];
+  return { label: s[0], fx: s[1], opt: s[2] || {} };
+}
+
+function choose(st, side) {
+  const card = st.card;
+  const sd = sideOf(card, side);
+  const sc = card.kind === 'h' ? 1 : scaleOf(st.t);
+  for (const k of ['k', 'g', 's', 'd']) {
+    const d = Math.round((sd.fx[k] || 0) * sc) + (card.kind === 'h' ? 0 : DRIFT[k]);
+    st.v[k] = Math.max(0, Math.min(100, st.v[k] + d));
+  }
+  if (card.kind === 'h') st.seenH.push(card.id); else st.used.push(card.id);
+  if (sd.opt.set) st.flags.push(sd.opt.set);
+  if (sd.opt.next) st.queue.push({ id: sd.opt.next, due: st.t + 1 + (sd.opt.after || 3) });
+  st.t++;
+  for (const k of ['k', 'g', 's', 'd']) {
+    if (st.v[k] <= 0) { st.over = k + '0'; break; }
+    if (st.v[k] >= 100) { st.over = k + '100'; break; }
+  }
+  if (!st.over && st.t >= TURNS) st.over = 'win';
+  return sd;
+}
+
+function cardView(card) {
+  if (card.kind === 'h') {
+    const h = HATIRA.find(x => x.id === card.id);
+    return { who: WHO[h.w], title: h.title, text: h.x, hatira: true, l: sideOf(card, 'l'), r: sideOf(card, 'r') };
+  }
+  const c = byId(card.id);
+  return { who: WHO[c.w], text: c.x, hatira: false, l: sideOf(card, 'l'), r: sideOf(card, 'r') };
+}
+
+if (typeof module !== 'undefined') module.exports = { TURNS, DRIFT, scaleOf, yearOf, seasonOf, eraOk, newRun, pickCard, sideOf, choose, cardView };
+
+// Bağımsız Sahne — arayüz
+{
+const $ = id => document.getElementById(id);
+const LS = 'bagimsizSahne.v1', LSRUN = 'bagimsizSahne.run';
+const NAMES = ['Islak Amfi', 'Bodrum Katı', 'Son Vapur', 'Rutubet', 'Kırık Tel', 'Yarım Bilet', 'Gece Kuşağı', 'Kaset Kurdu'];
+let st = null, busy = false, back = 'start';
+
+function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+let meta = load(LS, { best: null, endings: {}, hatira: [], runs: 0 });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------- çizimler ----------
+const ART = {
+  anahtar: '<circle class="fillr" cx="30" cy="50" r="14"/><circle class="ink" cx="30" cy="50" r="5"/><path class="ink" d="M44 50H86M72 50v12M82 50v9"/>',
+  sise: '<path class="ink" d="M43 12h14v20q11 8 11 20v36q0 6-6 6H38q-6 0-6-6V52q0-12 11-20z"/><rect class="fillr" x="32" y="56" width="36" height="18"/>',
+  davul: '<ellipse class="fillr" cx="50" cy="42" rx="30" ry="10"/><path class="ink" d="M20 42v30q30 16 60 0V42M20 50l12 20 12-22 12 22 12-22 12 20M28 10l18 26M72 10L54 36"/>',
+  gitar: '<path class="fillr" d="M50 40c-10 0-15 6-13 14 2 6-7 8-7 18 0 10 9 18 20 18s20-8 20-18c0-10-9-12-7-18 2-8-3-14-13-14z"/><path class="ink" d="M46 8h8v40h-8z"/><circle class="ink" cx="50" cy="66" r="6"/><path class="ink" d="M42 80h16"/>',
+  telefon: '<path class="ink" d="M24 80l6-28h40l6 28z"/><circle class="fillr" cx="50" cy="66" r="10"/><path class="ink" d="M18 40q32-24 64 0l-8 8-10-6V38H36v4l-10 6z"/>',
+  plak: '<circle class="solid" cx="50" cy="50" r="38"/><circle cx="50" cy="50" r="28" fill="none" stroke="#efe8da" stroke-width="1.2" opacity=".5"/><circle cx="50" cy="50" r="21" fill="none" stroke="#efe8da" stroke-width="1.2" opacity=".5"/><circle cx="50" cy="50" r="13" fill="#d7261e"/><circle cx="50" cy="50" r="3" fill="#efe8da"/>',
+  bilet: '<path class="ink" d="M14 30h72v12a8 8 0 0 0 0 16v12H14V58a8 8 0 0 0 0-16z"/><path class="ink" d="M62 32v36" stroke-dasharray="4 6"/><rect class="fillr" x="24" y="42" width="28" height="16"/>',
+  cay: '<path class="ink" d="M36 28q-4 20 6 30q-10 12-4 28h24q6-16-4-28q10-10 6-30z"/><path class="fillr" d="M40 62q-6 10-2 24h24q4-14-2-24z"/><path class="ink" d="M24 90h52M44 20q-4-6 0-12M56 20q-4-6 0-12"/>',
+  supurge: '<path class="ink" d="M28 8l28 52"/><path class="fillr" d="M48 56l20 4 10 30H38z"/><path class="ink" d="M48 90l2-14M58 90v-14M68 90l-2-14"/>',
+  radyo: '<rect class="ink" x="14" y="38" width="72" height="44" rx="6"/><circle class="ink" cx="36" cy="60" r="12"/><path class="ink" d="M30 54l12 12M42 54L30 66M70 38l12-26"/><rect class="fillr" x="56" y="52" width="22" height="9"/><path class="ink" d="M56 70h22"/>',
+  kalem: '<rect class="ink" x="20" y="14" width="48" height="70"/><path class="ink" d="M28 28h32M28 38h32M28 48h20M28 58h28"/><path class="fillr" d="M60 86l6-22 20-30 8 6-20 30z"/>',
+  zarf: '<rect class="ink" x="14" y="28" width="72" height="48"/><path class="ink" d="M14 28l36 28 36-28"/><rect class="fillr" x="66" y="34" width="12" height="12"/>',
+  bina: '<path class="fillr" d="M14 40L50 18l36 22z"/><path class="ink" d="M14 40h72M22 40v36M38 40v36M62 40v36M78 40v36M12 80h76M50 18V6h12v6H50"/>',
+  ekran: '<rect class="ink" x="30" y="10" width="40" height="80" rx="8"/><path class="fillr" d="M44 38l18 12-18 12z"/><path class="ink" d="M40 76h20"/>',
+  megafon: '<path class="fillr" d="M22 42l40-18v52L22 58z"/><path class="ink" d="M22 42v16M30 58l6 20h10l-4-16M72 38q8 12 0 24M80 30q14 20 0 40"/>',
+  mikrofon: '<rect class="fillr" x="38" y="10" width="24" height="42" rx="12"/><path class="ink" d="M40 24h20M40 34h20M28 44q0 22 22 22t22-22M50 66v18M34 88h32"/>',
+  minibus: '<rect class="ink" x="10" y="32" width="80" height="38" rx="8"/><path class="fillr" d="M10 56h80v8H10z"/><path class="ink" d="M20 40h16v10H20zM42 40h16v10H42zM64 40h18v10H64z"/><circle class="solid" cx="28" cy="74" r="7"/><circle class="solid" cx="72" cy="74" r="7"/>',
+  kaset: '<rect class="ink" x="12" y="26" width="76" height="50" rx="5"/><rect class="fillr" x="20" y="32" width="60" height="16"/><circle class="ink" cx="36" cy="60" r="7"/><circle class="ink" cx="64" cy="60" r="7"/><path class="ink" d="M43 60h14M28 76l6-8h32l6 8"/>',
+  mum: '<rect class="ink" x="40" y="44" width="20" height="42" rx="2"/><path class="fillr" d="M50 12q12 14 8 22a8 8 0 0 1-16 0q-4-8 8-22z"/><path class="ink" d="M50 36v8M30 88h40"/>'
+};
+const GICON = {
+  k: '<path fill-rule="evenodd" d="M3 10h34v20H3zM20 14a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/><path d="M5 32h30v3H5z"/>',
+  g: '<circle cx="10" cy="13" r="5"/><circle cx="30" cy="13" r="5"/><circle cx="20" cy="11" r="6"/><path d="M2 34q0-12 8-14t10 0 10 0 8 14z"/>',
+  s: '<rect x="14" y="2" width="12" height="20" rx="6"/><path d="M8 17q0 11 12 11t12-11h-3q0 8-9 8t-9-8zM18.5 28h3v6h-3zM12 35h16v3H12z"/>',
+  d: '<path d="M7 3h3v35H7zM10 5q8-3 14 0t13 0v17q-7 3-13 0t-14 0z"/>'
+};
+
+function gaugesHtml() {
+  return STATS.map(s => `<div class="g" id="g_${s.k}"><div class="dot"><i id="dot_${s.k}"></i></div>
+    <svg viewBox="0 0 40 40" aria-hidden="true"><defs><clipPath id="cp_${s.k}"><rect id="cr_${s.k}" x="0" y="20" width="40" height="20"/></clipPath></defs>
+    <g class="base">${GICON[s.k]}</g><g class="fill" clip-path="url(#cp_${s.k})">${GICON[s.k]}</g></svg>
+    <small>${s.n}</small></div>`).join('');
+}
+
+// ---------- ekranlar ----------
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  $(id).scrollTop = 0;
+}
+
+function renderStart() {
+  $('bandName').placeholder = NAMES[Math.floor(Math.random() * NAMES.length)];
+  const run = load(LSRUN, null);
+  $('btnResume').hidden = !(run && !run.over && run.card);
+  const b = meta.best;
+  const got = Object.keys(meta.endings).length;
+  $('bestLine').textContent = b ? `En uzun soluk: ${b.name}, ${Math.floor(b.t / 2)} yıl. ${got} / 9 son, ${meta.hatira.length} / ${HATIRA.length} hatıra.` : '';
+}
+
+function startRun(name) {
+  st = newRun(name || $('bandName').placeholder);
+  meta.runs++; save(LS, meta);
+  $('gauges').innerHTML = gaugesHtml();
+  show('game');
+  next(true);
+}
+
+function resume() {
+  st = load(LSRUN, null);
+  $('gauges').innerHTML = gaugesHtml();
+  show('game');
+  drawGauges(null);
+  drawCard();
+}
+
+function next(first) {
+  st.card = pickCard(st, Math.random);
+  save(LSRUN, st);
+  drawGauges(null);
+  drawCard(first);
+}
+
+function whenText(t) { return seasonOf(t) + ' ' + Math.floor(yearOf(t)); }
+
+function drawGauges(prev) {
+  for (const s of STATS) {
+    const v = st.v[s.k];
+    const r = $('cr_' + s.k);
+    r.setAttribute('y', 40 - v * 0.4); r.setAttribute('height', v * 0.4);
+    const g = $('g_' + s.k);
+    g.classList.toggle('lo', v < 20); g.classList.toggle('hi', v > 80);
+    g.setAttribute('aria-label', `${s.n}: ${v} / 100`);
+    if (prev && prev[s.k] !== v) {
+      const cls = v > prev[s.k] ? 'up' : 'down';
+      g.classList.remove('up', 'down'); void g.offsetWidth; g.classList.add(cls);
+      setTimeout(() => g.classList.remove(cls), 600);
+    }
+  }
+  $('when').textContent = whenText(st.t);
+  $('bn').textContent = st.name;
+  $('prog').style.width = (st.t / TURNS * 100) + '%';
+}
+
+function preview(side) {
+  const fx = side ? sideOf(st.card, side).fx : {};
+  const sc = st.card.kind === 'h' ? 1 : scaleOf(st.t);
+  for (const s of STATS) {
+    const d = Math.abs(Math.round((fx[s.k] || 0) * sc));
+    $('dot_' + s.k).className = !side || !d ? '' : d >= 10 ? 'b' : 's';
+  }
+}
+
+function drawCard(first) {
+  const v = cardView(st.card);
+  $('cardText').innerHTML = (v.title ? `<span><b>${esc(v.title)}</b>${esc(v.text)}</span>` : `<span>${esc(v.text)}</span>`);
+  $('art').innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${ART[v.who.i] || ART.kaset}</svg>`;
+  $('who').innerHTML = `<div class="anton">${esc(v.who.n)}</div><small>${esc(v.who.r)}</small>`;
+  $('chL').textContent = '← ' + v.l.label;
+  $('chR').textContent = v.r.label + ' →';
+  const c = $('card');
+  c.className = 'card' + (v.hatira ? ' h' : '');
+  c.style.transform = ''; c.style.opacity = '';
+  void c.offsetWidth; c.classList.add('enter');
+  $('lab').style.opacity = 0;
+  $('hint').style.display = st.t < 2 ? '' : 'none';
+  preview(null);
+  busy = false;
+}
+
+// ---------- kaydırma ----------
+let sx = 0, dx = 0, drag = false, pid = null, sideShown = null;
+const card = $('card');
+function setLabel(side) {
+  if (side === sideShown) return;
+  sideShown = side;
+  const lab = $('lab');
+  if (!side) { lab.style.opacity = 0; preview(null); return; }
+  lab.textContent = sideOf(st.card, side).label;
+  lab.className = 'lab ' + side;
+  lab.style.opacity = 1;
+  preview(side);
+}
+card.addEventListener('pointerdown', e => {
+  if (busy) return;
+  drag = true; pid = e.pointerId; sx = e.clientX; dx = 0;
+  try { card.setPointerCapture(pid); } catch (err) {}
+  card.classList.remove('back', 'enter');
+});
+card.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== pid) return;
+  dx = e.clientX - sx;
+  card.style.transform = `translateX(${dx}px) rotate(${dx / 14}deg)`;
+  setLabel(Math.abs(dx) > 18 ? (dx < 0 ? 'l' : 'r') : null);
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== pid) return;
+  drag = false;
+  const w = card.offsetWidth;
+  if (Math.abs(dx) > Math.min(90, w * 0.3)) commit(dx < 0 ? 'l' : 'r');
+  else {
+    card.classList.add('back'); card.style.transform = '';
+    setLabel(null);
+  }
+}
+card.addEventListener('pointerup', endDrag);
+card.addEventListener('pointercancel', endDrag);
+
+function commit(side) {
+  if (busy || !st || st.over) return;
+  busy = true;
+  setLabel(side);
+  const c = $('card');
+  c.classList.remove('back', 'enter'); c.classList.add('fly');
+  const dir = side === 'l' ? -1 : 1;
+  c.style.transform = `translateX(${dir * 150}%) rotate(${dir * 28}deg)`;
+  c.style.opacity = 0;
+  const prev = Object.assign({}, st.v);
+  const wasH = st.card.kind === 'h' ? st.card.id : null;
+  choose(st, side);
+  if (wasH && meta.hatira.indexOf(wasH) < 0) { meta.hatira.push(wasH); save(LS, meta); }
+  setTimeout(() => {
+    c.classList.remove('fly'); sideShown = null;
+    drawGauges(prev);
+    if (st.over) finish(); else next();
+  }, 330);
+}
+$('chL').onclick = () => commit('l');
+$('chR').onclick = () => commit('r');
+['chL', 'chR'].forEach(id => {
+  const side = id === 'chL' ? 'l' : 'r';
+  $(id).addEventListener('pointerenter', () => { if (!busy && !drag) preview(side); });
+  $(id).addEventListener('pointerleave', () => { if (!busy && !drag) preview(null); });
+  $(id).addEventListener('focus', () => { if (!busy) preview(side); });
+  $(id).addEventListener('blur', () => { if (!busy) preview(null); });
+});
+addEventListener('keydown', e => {
+  if (!$('game').classList.contains('on')) return;
+  if (e.key === 'ArrowLeft') commit('l');
+  if (e.key === 'ArrowRight') commit('r');
+});
+
+// ---------- son ----------
+function finish() {
+  const e = ENDINGS[st.over];
+  meta.endings[st.over] = (meta.endings[st.over] || 0) + 1;
+  if (!meta.best || st.t > meta.best.t) meta.best = { t: st.t, name: st.name };
+  save(LS, meta);
+  save(LSRUN, st);
+  const yrs = Math.floor(st.t / 2);
+  $('endKicker').textContent = `${st.name} · Kış 1991 – ${whenText(Math.max(0, st.t - 1))} · ${yrs} yıl`;
+  $('endTitle').textContent = e.t;
+  $('endText').textContent = e.x;
+  const seen = st.seenH.length;
+  $('endMemo').textContent = st.over === 'win'
+    ? 'Peyk de otuz yılı aşkın bir süre bağımsız kaldı. Hatıra defterin tamamlandı; hepsini okuyabilirsin.'
+    : `Bu yolculukta ${seen} hatıra kartıyla karşılaştın. Peyk otuz yılı aşkın bir süre ayakta kaldı; her yeni denemede defterine yeni sayfalar eklenir.`;
+  $('reflect').value = st.reflect || '';
+  $('shareOut').hidden = true;
+  show('end');
+}
+
+function wrapLines(ctx, text, maxW) {
+  const words = text.split(/\s+/); const lines = []; let line = '';
+  for (const w of words) {
+    const t = line ? line + ' ' + w : w;
+    if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+async function makeShare() {
+  st.reflect = $('reflect').value.trim(); save(LSRUN, st);
+  try { await document.fonts.ready; await document.fonts.load('80px Anton'); await document.fonts.load('40px "Zilla Slab"'); } catch (e) {}
+  const W = 1080, H = 1350, cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const x = cv.getContext('2d');
+  const A = 'Anton, Impact, sans-serif', Z = '"Zilla Slab", Georgia, serif';
+  x.fillStyle = '#0d0b0a'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#d7261e'; x.fillRect(0, 0, W, 150);
+  x.fillStyle = '#efe8da'; x.font = `84px ${A}`; x.textBaseline = 'middle';
+  x.fillText('BAĞIMSIZ SAHNE', 70, 78);
+  // plak
+  x.save(); x.translate(W - 150, 330);
+  x.fillStyle = '#efe8da'; x.beginPath(); x.arc(0, 0, 110, 0, 7); x.fill();
+  x.strokeStyle = '#161210'; x.lineWidth = 3; [80, 62].forEach(r => { x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); });
+  x.fillStyle = '#d7261e'; x.beginPath(); x.arc(0, 0, 38, 0, 7); x.fill();
+  x.fillStyle = '#161210'; x.beginPath(); x.arc(0, 0, 8, 0, 7); x.fill(); x.restore();
+  x.textBaseline = 'alphabetic';
+  let y = 300;
+  x.fillStyle = '#f1ebdf'; x.font = `118px ${A}`;
+  for (const l of wrapLines(x, st.name.toUpperCase(), 720).slice(0, 2)) { x.fillText(l, 70, y); y += 124; }
+  x.fillStyle = '#ff4a3d'; x.font = `600 44px ${Z}`;
+  x.fillText(`Kış 1991 – ${whenText(Math.max(0, st.t - 1))} · ${Math.floor(st.t / 2)} yıl`, 70, y); y += 110;
+  const e = ENDINGS[st.over];
+  x.fillStyle = '#f1ebdf'; x.font = `86px ${A}`; x.fillText(e.t, 70, y); y += 62;
+  x.fillStyle = '#9c9187'; x.font = `36px ${Z}`;
+  for (const l of wrapLines(x, e.x, 940).slice(0, 3)) { x.fillText(l, 70, y); y += 48; }
+  y += 40;
+  // göstergeler
+  STATS.forEach((s, i) => {
+    const bx = 70 + i * 240, v = st.v[s.k];
+    x.fillStyle = '#9c9187'; x.font = `600 32px ${Z}`; x.fillText(s.n, bx, y);
+    x.fillStyle = '#4a413b'; x.fillRect(bx, y + 18, 200, 16);
+    x.fillStyle = v < 20 || v > 80 ? '#ff4a3d' : '#f1ebdf'; x.fillRect(bx, y + 18, 2 * v, 16);
+  });
+  y += 110;
+  if (st.reflect) {
+    x.fillStyle = '#ff4a3d'; x.font = `italic 46px ${Z}`;
+    for (const l of wrapLines(x, '“' + st.reflect + '”', 940).slice(0, 3)) { x.fillText(l, 70, y); y += 60; }
+  }
+  x.fillStyle = '#4a413b'; x.fillRect(70, H - 150, W - 140, 3);
+  x.fillStyle = '#f1ebdf'; x.font = `38px ${Z}`; x.fillText('Peyk\'e ve İrfan Alış\'ın anısına', 70, H - 90);
+  x.fillStyle = '#9c9187'; x.font = `30px ${Z}`; x.fillText('Norajans26A · Nora Kitap Evi', 70, H - 45);
+  $('shareImg').src = cv.toDataURL('image/png');
+  $('shareOut').hidden = false;
+  $('shareImg').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function shareText() {
+  const e = ENDINGS[st.over];
+  return `Bağımsız Sahne: "${st.name}" ${Math.floor(st.t / 2)} yıl dayandı. Son: ${e.t}.` + (st.reflect ? ` "${st.reflect}"` : '') + ' Peyk\'e ve İrfan Alış\'ın anısına. Norajans26A';
+}
+
+// ---------- defter, sonlar ----------
+function renderDefter() {
+  $('entries').innerHTML = HATIRA.map(h => {
+    const got = meta.hatira.indexOf(h.id) >= 0;
+    const yr = Math.floor(h.at);
+    return got
+      ? `<div class="entry"><h3>${esc(h.title)}</h3><p>${esc(h.x)}</p><p class="small">${esc(h.note)} Kaynak: ${esc(h.src)}.</p></div>`
+      : `<div class="entry lock"><h3>Kilitli sayfa</h3><p class="small">Grubun ${yr} yılına kadar dayanırsa açılır.</p></div>`;
+  }).join('');
+  show('defter');
+}
+function renderSonlar() {
+  const keys = Object.keys(ENDINGS);
+  $('sonlarCount').textContent = `${keys.filter(k => meta.endings[k]).length} / ${keys.length} son bulundu.`;
+  $('ends').innerHTML = keys.map(k => meta.endings[k]
+    ? `<div class="end got"><div class="anton">${esc(ENDINGS[k].t)}</div><p>${meta.endings[k]} kez</p></div>`
+    : `<div class="end"><div class="anton" style="color:var(--mute)">?</div><p>Henüz yok</p></div>`).join('');
+  show('sonlar');
+}
+
+// ---------- düğmeler ----------
+$('btnStart').onclick = () => startRun($('bandName').value.trim());
+$('bandName').addEventListener('keydown', e => { if (e.key === 'Enter') startRun($('bandName').value.trim()); });
+$('btnResume').onclick = resume;
+$('btnDefter').onclick = () => { back = 'start'; renderDefter(); };
+$('btnSonlar').onclick = () => { back = 'start'; renderSonlar(); };
+$('btnEndDefter').onclick = () => { back = 'end'; renderDefter(); };
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { if (back === 'start') renderStart(); show(back); });
+$('btnQuit').onclick = () => { save(LSRUN, st); renderStart(); show('start'); };
+$('btnAgain').onclick = () => { try { localStorage.removeItem(LSRUN); } catch (e) {} renderStart(); show('start'); };
+$('btnShare').onclick = makeShare;
+$('btnCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText(shareText()); $('btnCopy').textContent = 'Kopyalandı'; }
+  catch (e) { $('btnCopy').textContent = 'Kopyalanamadı'; }
+  setTimeout(() => $('btnCopy').textContent = 'Metni kopyala', 1800);
+};
+$('reflect').addEventListener('input', () => { if (st) { st.reflect = $('reflect').value; save(LSRUN, st); } });
+
+// Sayfa yenilenirse oyun kaldığı yerden sürer
+window.claude?.hot?.snapshot?.(() => ({ st: st, scr: document.querySelector('.screen.on')?.id }));
+function boot(d) {
+  renderStart();
+  if (d && d.st && d.scr === 'game' && !d.st.over) { save(LSRUN, d.st); resume(); }
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+window.__bs = { get st() { return st; }, commit, startRun };
+}
+
+</script>
+</body>
+</html>
